@@ -210,6 +210,35 @@ html[data-theme=dark] .dlg .acts .yes{color:#10131c}
 .dlg .acts .yes.danger{background:var(--red);color:#fff}
 #toast{position:fixed;left:50%;bottom:calc(72px + var(--sb));transform:translateX(-50%);background:rgba(22,22,30,.94);color:#fff;padding:11px 18px;border-radius:14px;font-size:15px;z-index:90;opacity:0;transition:opacity .2s;pointer-events:none;max-width:88vw;text-align:center;box-shadow:0 8px 24px rgba(0,0,0,.3)}
 #toast.show{opacity:1}
+/* ---------- फ़ोन: एक पतली पट्टी जो लिखते ही छिप जाती है ---------- */
+body.compact{--tb:52px}
+body.compact #tb{grid-template-columns:auto minmax(0,1fr) auto;grid-template-rows:none;gap:0 2px;padding-left:max(4px,env(safe-area-inset-left));padding-right:max(4px,env(safe-area-inset-right));transition:transform .28s cubic-bezier(.3,.9,.4,1),opacity .22s}
+body.compact #dtitle{display:none}
+body.compact #dockw{grid-column:auto;grid-row:auto;padding:3px 2px}
+body.compact #dock{height:42px;border-radius:14px;padding:0 5px}
+body.compact .tools{height:42px}
+body.compact .tool{width:32px;height:42px;transform:translateY(15px)}
+body.compact .tool.on{transform:translateY(2px)}
+body.compact .tool svg{width:25px;height:42px}
+body.compact .sz{width:31px;height:34px}
+body.compact .sz svg{width:22px}
+body.compact .co{width:29px;height:34px}
+body.compact .co::before{width:21px;height:21px}
+body.compact .sep{margin:0 4px;height:22px}
+body.compact .ib{width:38px;height:38px}
+body.compact .ib svg{width:20px;height:20px}
+body.compact #view{top:0}
+body.compact #ov{top:0}
+body.compact #pages{padding-top:calc(var(--tb) + var(--st) + 10px);gap:10px}
+body.compact.barhide #tb{transform:translateY(-110%);opacity:0;pointer-events:none}
+body.compact #pill{left:auto;right:max(10px,env(safe-area-inset-right));transform:none;bottom:calc(10px + var(--sb));height:34px;font-size:13px;padding:0 12px 0 10px;opacity:.92}
+#mini{display:none;position:absolute;left:max(8px,env(safe-area-inset-left));top:calc(var(--st) + 8px);z-index:21;height:44px;border-radius:22px;background:var(--glass);-webkit-backdrop-filter:saturate(1.6) blur(14px);backdrop-filter:saturate(1.6) blur(14px);box-shadow:var(--sh1),0 0 0 1px var(--line);padding:0 3px 0 6px;align-items:center;gap:0;animation:fade .2s}
+body.compact.barhide #mini{display:flex}
+#mini .mt{flex:none;width:34px;height:44px;border:none;background:none;padding:0;display:flex;align-items:flex-end;justify-content:center;overflow:hidden}
+#mini .mt svg{width:22px;height:38px;transform:translateY(9px);filter:drop-shadow(0 1px 1.5px rgba(0,0,0,.25))}
+#mini .ib{width:36px;height:36px}
+#mini .ib svg{width:19px;height:19px}
+@media(max-width:419px){body.compact #redo{display:none}}
 @media(max-width:560px){
  #lh{padding-left:16px;padding-right:16px}#ls{padding-left:16px;padding-right:16px}
  #brand b{font-size:21px}#brand img{width:38px;height:38px}
@@ -261,6 +290,7 @@ html[data-theme=dark] .dlg .acts .yes{color:#10131c}
   </header>
   <div id="view"><div id="pages"></div></div>
   <canvas id="ov"></canvas>
+  <div id="mini"><button class="mt" id="miniTool" aria-label="Show tools"></button><button class="ib" id="miniUndo" aria-label="Undo"></button><button class="ib" id="miniShow" aria-label="Show tools"></button></div>
   <div id="pgrid"><div id="pgh"><span>All pages</span><button class="ib" id="pgx" aria-label="Close"></button></div><div id="pgb"></div></div>
   <button id="fs" aria-label="Fast scroll"></button><div id="fsb"></div>
   <button id="pill"><i id="icGrid"></i><span id="pillt">–</span></button>
@@ -498,6 +528,8 @@ const TOOLSVG={
  erase:'<svg viewBox="0 0 30 50"><path d="M8 22h14v28H8z" fill="var(--pb)"/><rect x="8" y="5" width="14" height="19" rx="5" fill="#f4a3b0"/><rect x="8" y="19" width="14" height="5" fill="var(--pm)"/><path d="M8 24h4v26H8z" fill="rgba(255,255,255,.16)"/></svg>',
  laser:'<svg viewBox="0 0 30 50"><path d="M10 18h10v32H10z" fill="var(--pb)"/><path d="M11 12h8l1 6H10z" fill="var(--pm)"/><circle cx="15" cy="7" r="6.5" fill="var(--tc)" opacity=".28"/><circle cx="15" cy="7" r="3.4" fill="var(--tc)"/><rect x="10" y="24" width="10" height="3" fill="var(--tc)"/><path d="M10 18h3v32h-3z" fill="rgba(255,255,255,.16)"/></svg>'};
 $('#back').innerHTML=IC.back;$('#undo').innerHTML=IC.undo;$('#redo').innerHTML=IC.redo;$('#fing').innerHTML=IC.hand;$('#more').innerHTML=IC.more;
+IC.down=svg('M6 9l6 6 6-6');IC.full=svg('M4 9V4h5|M20 9V4h-5|M4 15v5h5|M20 15v5h-5');IC.unfull=svg('M9 4v5H4|M15 4v5h5|M9 20v-5H4|M15 20v-5h5');
+$('#miniUndo').innerHTML=IC.undo;$('#miniShow').innerHTML=IC.down;
 $('#icGrid').innerHTML=IC.grid;$('#pgx').innerHTML=IC.x;$('#zm').innerHTML=IC.minus;$('#zp').innerHTML=IC.plus;
 document.querySelectorAll('#tools [data-t]').forEach(b=>{b.innerHTML=TOOLSVG[b.dataset.t];b.onclick=()=>{if(S.tool===b.dataset.t){toolPop(b);return}S.tool=b.dataset.t;saveCfg();renderBar()}});
 function pickColor(set,i){const cp=$('#cp');cp.value=set.cols[i];cp.oninput=()=>{set.cols[i]=set.c=cp.value;saveCfg();renderBar()};cp.click()}
@@ -513,7 +545,19 @@ function renderBar(){
  $('#fing').classList.toggle('on',S.finger);document.body.classList.toggle('finger',S.finger);document.body.classList.toggle('night',!!S.night);
  $('#undo').disabled=!E.undo.length;$('#redo').disabled=!E.redo.length;
  $('#dtitle').textContent=E.doc?E.doc.name:'';
+ $('#miniUndo').disabled=!E.undo.length;const mt=$('#miniTool');mt.innerHTML=TOOLSVG[S.tool];mt.style.setProperty('--tc',S[S.tool].c||'#f4a3b0');
 }
+/* ----- फ़ोन पर पट्टी छिपाना / दिखाना ----- */
+const CQ=matchMedia('(max-width:699px),(max-height:559px)');
+const isCompact=()=>document.body.classList.contains('compact');
+const barHidden=()=>document.body.classList.contains('barhide');
+function applyCompact(){const c=CQ.matches;if(c===isCompact())return;document.body.classList.toggle('compact',c);if(!c)document.body.classList.remove('barhide');if(E.doc){sizeOv();reqPaint();fsUpdate(false)}}
+function hideBar(){if(!isCompact()||barHidden()||!E.doc)return;closePop();document.body.classList.add('barhide');fsUpdate(false)}
+function showBar(){if(!barHidden())return;document.body.classList.remove('barhide');fsUpdate(false)}
+$('#miniTool').onclick=showBar;$('#miniShow').onclick=showBar;$('#miniUndo').onclick=undo;
+function fsToggle(){if(!document.fullscreenElement){const r=document.documentElement.requestFullscreen&&document.documentElement.requestFullscreen();if(r&&r.catch)r.catch(()=>toast('Full screen is not available here'))}else document.exitFullscreen()}
+const canFull=()=>!!(document.fullscreenEnabled&&document.documentElement.requestFullscreen)&&!matchMedia('(display-mode: fullscreen)').matches;
+
 function toolPop(anchor){
  const t=S.tool,set=S[t],d=el('div','pop opts'),R={pen:[.4,8,.2],hl:[4,40,1],laser:[2,12,1],erase:[6,70,2]}[t];
  d.innerHTML='<label>Thickness <b></b></label><input type="range" min="'+R[0]+'" max="'+R[1]+'" step="'+R[2]+'">';
@@ -532,6 +576,9 @@ $('#fing').onclick=()=>{S.finger=!S.finger;saveCfg();renderBar();toast(S.finger?
 $('#undo').onclick=undo;$('#redo').onclick=redo;$('#back').onclick=closeDoc;
 $('#dtitle').onclick=async()=>{const d=E.doc;if(!d)return;const n=await dialog({title:'File name',input:d.name});if(!n)return;d.name=n;await DB.put('docs',d.id,d);renderBar()};
 $('#more').onclick=e=>{const note=E.doc&&E.doc.kind==='note';menu(e.currentTarget,[
+ isCompact()&&innerWidth<420&&{icon:IC.redo,label:'Redo',fn:redo},
+ canFull()&&{icon:document.fullscreenElement?IC.unfull:IC.full,label:document.fullscreenElement?'Exit full screen':'Full screen',fn:fsToggle},
+ isCompact()&&innerWidth<420||canFull()?'-':null,
  {icon:IC.share,label:'Save / share annotated PDF',fn:exportPdf},
  {icon:IC.grid,label:'View all pages',fn:openGrid},
  note&&{icon:IC.plus,label:'Add a new page',fn:()=>addPage(true)},
@@ -548,7 +595,7 @@ $('#zm').onclick=()=>setZoom(zoom/1.2);$('#zp').onclick=()=>setZoom(zoom*1.2);$(
 /* ----- सभी पन्नों की झलक ----- */
 let gridObs=null;const elT=new WeakMap();
 function openGrid(){
- if(!E.doc)return;closePop();const g=$('#pgrid'),b=$('#pgb'),ci=curPage();b.innerHTML='';g.classList.add('show');
+ if(!E.doc)return;closePop();showBar();const g=$('#pgrid'),b=$('#pgb'),ci=curPage();b.innerHTML='';g.classList.add('show');
  gridObs=new IntersectionObserver(es=>es.forEach(en=>{const P=elT.get(en.target);if(!P)return;en.isIntersecting?thumbIn(en.target,P):thumbOut(en.target)}),{root:b,rootMargin:'300px 0px'});
  E.pages.forEach((P,i)=>{const t=el('button','pt'+(i===ci?' cur':''),'<span class="ph" style="aspect-ratio:'+P.w+'/'+P.h+'"></span><b>'+(i+1)+'</b>');
   t.onclick=()=>{closeGrid();view.scrollTop=P.el.offsetTop-8};elT.set(t,P);b.appendChild(t);gridObs.observe(t)});
@@ -577,11 +624,12 @@ async function openDoc(d){
   E.pages.forEach(P=>obs.observe(P.el));
   if(d.pos&&E.pages[d.pos[0]]){const P=E.pages[d.pos[0]];view.scrollTop=P.el.offsetTop+d.pos[1]*P.h*zoom}else view.scrollTop=0;
   view.scrollLeft=Math.max(0,(box.scrollWidth-view.clientWidth)/2);
+  document.body.classList.remove('barhide');sRef=view.scrollTop;
   d.opened=Date.now();DB.put('docs',d.id,d);renderBar();updatePill();toast('');fsUpdate(true);
  }catch(e){console.error(e);E.doc=null;document.body.dataset.mode='lib';toast('Could not open this file')}
 }
 async function closeDoc(){
- const d=E.doc;if(!d)return;closePop();closeGrid();cur=null;
+ const d=E.doc;if(!d)return;closePop();closeGrid();cur=null;document.body.classList.remove('barhide');
  await saveNow();savePos();
  try{if(E.thumbDirty){const P=E.pages[0];d.thumb=await makeThumb(d.kind==='pdf'?await getPage(P):null,P,P.strokes)}}catch(e){}
  try{await DB.put('docs',d.id,d)}catch(e){}
@@ -653,6 +701,7 @@ function down(e,P){
  if(e.pointerType==='touch'){if(!S.finger){if(!hinted&&!penDown&&lastPenUp<0){hinted=true}return}if(gest)return}
  else if(e.pointerType==='mouse'&&e.button!==0)return;
  if(popEl||performance.now()-popAt<250){closePop();return}
+ hideBar();
  if(!P.cv)mount(P);
  e.preventDefault();try{P.el.setPointerCapture(e.pointerId)}catch(x){}
  const pen=e.pointerType==='pen';if(pen)penDown=true;
@@ -795,7 +844,7 @@ function updatePill(){$('#pillt').textContent=E.pages.length?(curPage()+1)+' / '
 /* ----- तेज़ स्क्रॉल का हत्था ----- */
 const fs=$('#fs'),fsb=$('#fsb');let fsT=null,fsDrag=null;
 fs.innerHTML=svg('M8 9l4-4 4 4|M8 15l4 4 4-4');
-const fsTrack=()=>({top:view.offsetTop+8,h:Math.max(1,view.clientHeight-16-60)});
+function fsTrack(){const vt=view.getBoundingClientRect().top,top=(isCompact()&&!barHidden()?$('#tb').getBoundingClientRect().bottom:vt+(isCompact()?parseFloat(getComputedStyle($('#mini')).top)||0:0))+8;return{top,h:Math.max(1,view.getBoundingClientRect().bottom-top-8-60)}}
 function fsUpdate(show){
  const max=view.scrollHeight-view.clientHeight;
  if(!E.doc||max<view.clientHeight*.6){fs.classList.remove('show');return}
@@ -808,7 +857,10 @@ fs.addEventListener('pointermove',e=>{if(!fsDrag||e.pointerId!==fsDrag.id)return
  view.scrollTop=clamp((e.clientY-fsDrag.dy-t.top)/t.h,0,1)*max;fsUpdate(true)});
 const fsEnd=e=>{if(!fsDrag||e.pointerId!==fsDrag.id)return;fsDrag=null;fs.classList.remove('drag');fsb.classList.remove('show');fsUpdate(true)};
 fs.addEventListener('pointerup',fsEnd);fs.addEventListener('pointercancel',fsEnd);
-let spR=0;view.addEventListener('scroll',()=>{if(!spR)spR=requestAnimationFrame(()=>{spR=0;updatePill();fsUpdate(true);if(LZ.length)reqPaint()});clearTimeout(posT);posT=setTimeout(()=>{if(E.doc){savePos();DB.put('docs',E.doc.id,E.doc)}},1200)},{passive:true});
+let spR=0,lastUser=-1e9,sRef=0;
+['touchmove','wheel'].forEach(n=>view.addEventListener(n,()=>{lastUser=performance.now()},{passive:true}));
+view.addEventListener('scroll',()=>{if(isCompact()&&E.doc){const t=view.scrollTop;if(t<6)showBar();else if(performance.now()-lastUser<900||fsDrag){if(t-sRef>40){hideBar();sRef=t}else if(t<sRef)sRef=t}else sRef=t}
+ if(!spR)spR=requestAnimationFrame(()=>{spR=0;updatePill();fsUpdate(true);if(LZ.length)reqPaint()});clearTimeout(posT);posT=setTimeout(()=>{if(E.doc){savePos();DB.put('docs',E.doc.id,E.doc)}},1200)},{passive:true});
 
 /* ----- ज़ूम ----- */
 let rfT=null;
@@ -823,7 +875,8 @@ function setZoom(z,cx,cy){
 view.addEventListener('wheel',e=>{if(e.ctrlKey||e.metaKey){e.preventDefault();setZoom(zoom*Math.exp(-e.deltaY*.01),e.clientX,e.clientY)}},{passive:false});
 document.addEventListener('gesturestart',e=>e.preventDefault());
 document.addEventListener('gesturechange',e=>e.preventDefault());
-window.addEventListener('resize',()=>{if(E.doc){sizeOv();reqPaint();fsUpdate(false)}});
+window.addEventListener('resize',()=>{applyCompact();if(E.doc){sizeOv();reqPaint();fsUpdate(false)}});
+document.addEventListener('fullscreenchange',()=>setTimeout(()=>{applyCompact();if(E.doc){sizeOv();reqPaint()}},120));
 
 /* ----- उँगलियों के इशारे: दो उँगली से ज़ूम और खिसकाना, टैप से पीछे / आगे ----- */
 const fingers=e=>[...e.touches].filter(t=>t.touchType!=='stylus');
@@ -912,7 +965,7 @@ function download(blob,name){const a=document.createElement('a');a.href=URL.crea
 
 document.addEventListener('selectstart',e=>{if(e.target.tagName!=='INPUT')e.preventDefault()});
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
-renderBar();loadLib().catch(e=>{console.error(e);toast('This browser cannot save files. If this is a Private tab, open the link in a normal tab.',8000)});
+applyCompact();renderBar();loadLib().catch(e=>{console.error(e);toast('This browser cannot save files. If this is a Private tab, open the link in a normal tab.',8000)});
 </script>
 </body>
 </html>
