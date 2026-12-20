@@ -1,4 +1,4 @@
-const C='bodhi-pen-v4';
+const C='bodhi-pen-v5';
 self.addEventListener('install',()=>self.skipWaiting());
 self.addEventListener('activate',e=>e.waitUntil(self.clients.claim()));
 self.addEventListener('fetch',e=>{

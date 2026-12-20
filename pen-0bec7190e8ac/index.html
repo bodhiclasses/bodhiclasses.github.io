@@ -239,6 +239,14 @@ body.compact.barhide #mini{display:flex}
 #mini .ib{width:36px;height:36px}
 #mini .ib svg{width:19px;height:19px}
 @media(max-width:419px){body.compact #redo{display:none}}
+/* ---------- कक्षा / रिकॉर्डिंग रूप: सिर्फ़ स्लाइड ---------- */
+body.present #ed{background:#000}
+body.present #tb{display:none!important}
+body.present.peek #tb{display:grid!important}
+body.present #pill,body.present #zc,body.present #fs,body.present #fsb,body.present #mini,body.present #addpg{display:none!important}
+body.present #view,body.present #ov{top:0}
+body.present #pages{padding:0;gap:0}
+body.present .pg{box-shadow:none;border-radius:0}
 @media(max-width:560px){
  #lh{padding-left:16px;padding-right:16px}#ls{padding-left:16px;padding-right:16px}
  #brand b{font-size:21px}#brand img{width:38px;height:38px}
@@ -376,7 +384,7 @@ async function loadInk(id){const o=await DB.run('ink','readonly',st=>({k:st.getA
 const DEF={tool:'pen',finger:false,night:false,
  pen:{c:'#16161d',cols:['#16161d','#1746d1','#d92534','#0b8a43','#7a2fe0','#e8720c'],sizes:[1.2,2.2,4],si:1,pressure:true},
  hl:{c:'#ffe14a',cols:['#ffe14a','#8df27a','#ff9ad5','#7fdcff','#ffb35c','#c9a6ff'],sizes:[8,14,22],si:1,straight:true},
- laser:{c:'#ff2d2d',cols:['#ff2d2d','#19c35a','#2d7bff'],sizes:[3,5,8],si:1},
+ laser:{c:'#ff2d2d',cols:['#ff2d2d','#19c35a','#2d7bff'],sizes:[3,5,8],si:1,hold:1},
  erase:{sizes:[10,20,36],si:1,mode:'part'}};
 let S=JSON.parse(JSON.stringify(DEF));
 try{const o=JSON.parse(localStorage.getItem('bodhi_pen_cfg')||'null');if(o)for(const k in DEF){if(typeof DEF[k]==='object')Object.assign(S[k],o[k]||{});else if(k in o)S[k]=o[k]}}catch(e){}
@@ -555,6 +563,13 @@ function applyCompact(){const c=CQ.matches;if(c===isCompact())return;document.bo
 function hideBar(){if(!isCompact()||barHidden()||!E.doc)return;closePop();document.body.classList.add('barhide');fsUpdate(false)}
 function showBar(){if(!barHidden())return;document.body.classList.remove('barhide');fsUpdate(false)}
 $('#miniTool').onclick=showBar;$('#miniShow').onclick=showBar;$('#miniUndo').onclick=undo;
+let presFS=false;
+function presentFit(i){if(!E.doc)return;if(i==null)i=curPage();sizeOv();zoom=fitZoom();E.pages.forEach(layout);const P=E.pages[clamp(i,0,E.pages.length-1)];view.scrollTop=P.el.offsetTop-(parseFloat(P.el.style.marginTop)||0)-(isPresent()?0:8);view.scrollLeft=Math.max(0,(box.scrollWidth-view.clientWidth)/2);scheduleRefresh();updatePill();reqPaint()}
+function goPage(d){const i=clamp(curPage()+d,0,E.pages.length-1),P=E.pages[i];view.scrollTop=P.el.offsetTop-(parseFloat(P.el.style.marginTop)||0)-(isPresent()?0:8)}
+function setPresent(on){if(!E.doc||on===isPresent())return;const i=curPage();closePop();closeGrid();document.body.classList.toggle('present',on);document.body.classList.remove('peek','barhide');
+ if(on){presFS=false;const de=document.documentElement;if(!document.fullscreenElement&&de.requestFullscreen){const r=de.requestFullscreen();presFS=true;if(r&&r.catch)r.catch(()=>{presFS=false})}toast('Class mode  ·  F or Esc: exit  ·  T: tools  ·  ← →: slides',3200)}
+ else if(document.fullscreenElement&&presFS)document.exitFullscreen();
+ presentFit(i);setTimeout(()=>presentFit(i),350)}
 function fsToggle(){if(!document.fullscreenElement){const r=document.documentElement.requestFullscreen&&document.documentElement.requestFullscreen();if(r&&r.catch)r.catch(()=>toast('Full screen is not available here'))}else document.exitFullscreen()}
 const canFull=()=>!!(document.fullscreenEnabled&&document.documentElement.requestFullscreen)&&!matchMedia('(display-mode: fullscreen)').matches;
 
@@ -570,13 +585,15 @@ function toolPop(anchor){
   s.querySelectorAll('button').forEach(b=>{b.classList.toggle('on',set.mode===b.dataset.v);b.onclick=()=>{set.mode=b.dataset.v;saveCfg();s.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b))}});d.appendChild(s);
   const c=el('button','wide danger','Clear this page');c.onclick=()=>{closePop();clearPage()};d.appendChild(c)}
  if(t==='pen'||t==='hl')d.appendChild(el('div','tip','For a straight line, draw and hold still for half a second.'));
- if(t==='laser')d.appendChild(el('div','tip','Laser strokes fade away on their own after you lift the Pencil.'));
+ if(t==='laser'){const w=el('div','','<label style="margin-top:10px">Stays after lifting the pen <b></b></label><input type="range" min="0.5" max="6" step="0.5">'),r=w.querySelector('input'),b=w.querySelector('b');r.value=set.hold||1;b.textContent=r.value+' s';r.oninput=()=>{set.hold=+r.value;b.textContent=r.value+' s';saveCfg()};d.appendChild(w)}
+ if(t==='laser')d.appendChild(el('div','tip','Everything you draw stays while you keep writing, then fades together after you stop.'));
  showPop(anchor,d)}
 $('#fing').onclick=()=>{S.finger=!S.finger;saveCfg();renderBar();toast(S.finger?'Finger now draws. Use two fingers to scroll.':'Finger now scrolls. Pencil draws.',2600)};
 $('#undo').onclick=undo;$('#redo').onclick=redo;$('#back').onclick=closeDoc;
 $('#dtitle').onclick=async()=>{const d=E.doc;if(!d)return;const n=await dialog({title:'File name',input:d.name});if(!n)return;d.name=n;await DB.put('docs',d.id,d);renderBar()};
 $('#more').onclick=e=>{const note=E.doc&&E.doc.kind==='note';menu(e.currentTarget,[
  isCompact()&&innerWidth<420&&{icon:IC.redo,label:'Redo',fn:redo},
+ {icon:IC.full,label:'Class recording mode (F)',fn:()=>setPresent(true)},
  canFull()&&{icon:document.fullscreenElement?IC.unfull:IC.full,label:document.fullscreenElement?'Exit full screen':'Full screen',fn:fsToggle},
  isCompact()&&innerWidth<420||canFull()?'-':null,
  {icon:IC.share,label:'Save / share annotated PDF',fn:exportPdf},
@@ -629,7 +646,7 @@ async function openDoc(d){
  }catch(e){console.error(e);E.doc=null;document.body.dataset.mode='lib';toast('Could not open this file')}
 }
 async function closeDoc(){
- const d=E.doc;if(!d)return;closePop();closeGrid();cur=null;document.body.classList.remove('barhide');
+ const d=E.doc;if(!d)return;if(isPresent())setPresent(false);closePop();closeGrid();cur=null;document.body.classList.remove('barhide');
  await saveNow();savePos();
  try{if(E.thumbDirty){const P=E.pages[0];d.thumb=await makeThumb(d.kind==='pdf'?await getPage(P):null,P,P.strokes)}}catch(e){}
  try{await DB.put('docs',d.id,d)}catch(e){}
@@ -642,8 +659,9 @@ function pageEl(P){const e=el('div','pg');P.el=e;elP.set(e,P);layout(P);
  e.addEventListener('pointerdown',ev=>down(ev,P));e.addEventListener('pointermove',ev=>move(ev,P));
  e.addEventListener('pointerup',ev=>up(ev,P,false));e.addEventListener('pointercancel',ev=>up(ev,P,true));
  e.addEventListener('contextmenu',ev=>ev.preventDefault());return e}
-function layout(P){P.el.style.width=P.w*zoom+'px';P.el.style.height=P.h*zoom+'px'}
-function fitZoom(){const mw=Math.max(...E.pages.map(P=>P.w));return clamp(Math.min((view.clientWidth-24)/mw,1.9),.25,6)}
+const isPresent=()=>document.body.classList.contains('present');
+function layout(P){P.el.style.width=P.w*zoom+'px';P.el.style.height=P.h*zoom+'px';P.el.style.margin=isPresent()?Math.max(0,(view.clientHeight-P.h*zoom)/2)+'px 0':''}
+function fitZoom(){const mw=Math.max(...E.pages.map(P=>P.w));if(isPresent())return clamp(Math.min(view.clientWidth/mw,view.clientHeight/Math.max(...E.pages.map(P=>P.h))),.25,6);return clamp(Math.min((view.clientWidth-24)/mw,1.9),.25,6)}
 function getPage(P){return P.page?Promise.resolve(P.page):E.pdf.getPage(P.i).then(pg=>P.page=pg)}
 
 /* ----- सिर्फ़ दिखने वाले पन्ने बनते हैं ----- */
@@ -786,8 +804,9 @@ function paint(){
  const c=cur;
  if(c&&c.s&&(c.s.t==='hl'||c.line)){ctx.save();ctx.translate((c.rect.left-vr.left)*odpr,(c.rect.top-vr.top)*odpr);if(c.s.t==='hl')ctx.globalAlpha=HL_A;drawStroke(ctx,c.s,k);ctx.restore()}
  if(c&&c.tool==='erase'&&c.q){ctx.save();ctx.translate((c.rect.left-vr.left)*odpr,(c.rect.top-vr.top)*odpr);ctx.beginPath();ctx.arc(c.q[0]*k,c.q[1]*k,c.r*k,0,7);ctx.fillStyle='rgba(255,255,255,.55)';ctx.fill();ctx.lineWidth=1.5*odpr;ctx.strokeStyle='rgba(60,60,75,.75)';ctx.stroke();ctx.restore()}
- LZ=LZ.filter(z=>z.P.el.isConnected&&(!z.end||now-z.end<1500));
- for(const z of LZ){const al=z.end?clamp(1-(now-z.end-450)/1000,0,1):1,r=z.P.el.getBoundingClientRect(),p=z.p,n=p.length;if(z.end)again=true;if(al<=0)continue;
+ const lzA=LZ.some(z=>!z.end)?1:clamp(1-(now-Math.max(0,...LZ.map(z=>z.end))-(S.laser.hold||1)*1000)/450,0,1);
+ LZ=LZ.filter(z=>z.P.el.isConnected&&lzA>0);
+ for(const z of LZ){const al=lzA,r=z.P.el.getBoundingClientRect(),p=z.p,n=p.length;again=true;
   ctx.save();ctx.translate((r.left-vr.left)*odpr,(r.top-vr.top)*odpr);ctx.lineCap='round';ctx.lineJoin='round';
   const path=()=>{ctx.beginPath();ctx.moveTo(p[0][0]*k,p[0][1]*k);if(n===1)ctx.lineTo(p[0][0]*k+.1,p[0][1]*k);
    for(let j=1;j<n-1;j++)ctx.quadraticCurveTo(p[j][0]*k,p[j][1]*k,(p[j][0]+p[j+1][0])/2*k,(p[j][1]+p[j+1][1])/2*k);if(n>1)ctx.lineTo(p[n-1][0]*k,p[n-1][1]*k)};
@@ -811,10 +830,17 @@ async function clearPage(){const P=E.pages[curPage()];if(!P)return;if(!P.strokes
  if(!await dialog({title:'Clear page '+P.i+'?',text:'All writing and highlights on this page will be removed. You can bring them back with Undo.',ok:'Clear',danger:true}))return;
  pushUndo({P,a:'set',before:P.strokes.slice(),after:[]});P.strokes=[];redraw(P);markDirty(P)}
 document.addEventListener('keydown',e=>{if(!E.doc||e.target.tagName==='INPUT')return;
- if(e.key==='Escape'){closeGrid();closePop();return}
+ if(e.key==='Escape'){if(isPresent()&&!popEl){setPresent(false);return}closeGrid();closePop();return}
  if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='z'){e.preventDefault();e.shiftKey?redo():undo();return}
  if(e.metaKey||e.ctrlKey||e.altKey)return;
- const m={p:'pen',h:'hl',l:'laser',e:'erase'}[e.key.toLowerCase()];if(m){S.tool=m;renderBar()}
+ const k=e.key.toLowerCase();
+ if(k==='f'){setPresent(!isPresent());return}
+ if(isPresent()){if(k==='t'){document.body.classList.toggle('peek');return}
+  if(['pagedown','arrowright','arrowdown',' '].includes(k)){e.preventDefault();goPage(1);return}
+  if(['pageup','arrowleft','arrowup'].includes(k)){e.preventDefault();goPage(-1);return}}
+ else{if(k==='pagedown'){e.preventDefault();goPage(1);return}if(k==='pageup'){e.preventDefault();goPage(-1);return}}
+ if(/^[1-9]$/.test(k)){const st=S[S.tool];if(st.cols&&st.cols[k-1]){st.c=st.cols[k-1];saveCfg();renderBar()}return}
+ const m={p:'pen',h:'hl',l:'laser',e:'erase'}[k];if(m){S.tool=m;saveCfg();renderBar()}
  if(e.key==='+'||e.key==='=')setZoom(zoom*1.2);if(e.key==='-')setZoom(zoom/1.2)});
 
 /* ----- कॉपी के पन्ने ----- */
@@ -875,8 +901,8 @@ function setZoom(z,cx,cy){
 view.addEventListener('wheel',e=>{if(e.ctrlKey||e.metaKey){e.preventDefault();setZoom(zoom*Math.exp(-e.deltaY*.01),e.clientX,e.clientY)}},{passive:false});
 document.addEventListener('gesturestart',e=>e.preventDefault());
 document.addEventListener('gesturechange',e=>e.preventDefault());
-window.addEventListener('resize',()=>{applyCompact();if(E.doc){sizeOv();reqPaint();fsUpdate(false)}});
-document.addEventListener('fullscreenchange',()=>setTimeout(()=>{applyCompact();if(E.doc){sizeOv();reqPaint()}},120));
+window.addEventListener('resize',()=>{applyCompact();if(E.doc){if(isPresent())presentFit();else{sizeOv();reqPaint();fsUpdate(false)}}});
+document.addEventListener('fullscreenchange',()=>setTimeout(()=>{applyCompact();if(isPresent()&&presFS&&!document.fullscreenElement){setPresent(false);return}if(E.doc){if(isPresent())presentFit();else{sizeOv();reqPaint()}}},120));
 
 /* ----- उँगलियों के इशारे: दो उँगली से ज़ूम और खिसकाना, टैप से पीछे / आगे ----- */
 const fingers=e=>[...e.touches].filter(t=>t.touchType!=='stylus');
