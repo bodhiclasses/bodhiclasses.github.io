@@ -382,7 +382,7 @@ async function loadInk(id){const o=await DB.run('ink','readonly',st=>({k:st.getA
 
 /* ---------- सेटिंग ---------- */
 const DEF={tool:'pen',finger:false,night:false,
- pen:{c:'#16161d',cols:['#16161d','#1746d1','#d92534','#0b8a43','#7a2fe0','#e8720c'],sizes:[1.2,2.2,4],si:1,pressure:true},
+ pen:{c:'#16161d',cols:['#16161d','#1746d1','#d92534','#0b8a43','#7a2fe0','#e8720c'],sizes:[1.2,2.2,4],si:1,pressure:true,smooth:/Win/.test(navigator.platform)?2:1},
  hl:{c:'#ffe14a',cols:['#ffe14a','#8df27a','#ff9ad5','#7fdcff','#ffb35c','#c9a6ff'],sizes:[8,14,22],si:1,straight:true},
  laser:{c:'#ff2d2d',cols:['#ff2d2d','#19c35a','#2d7bff'],sizes:[3,5,8],si:1,hold:1},
  erase:{sizes:[10,20,36],si:1,mode:'part'}};
@@ -579,7 +579,7 @@ function toolPop(anchor){
  const rg=d.querySelector('input'),lb=d.querySelector('b');rg.value=set.sizes[set.si];lb.textContent=set.sizes[set.si];
  rg.oninput=()=>{set.sizes[set.si]=+rg.value;lb.textContent=rg.value;saveCfg()};
  const sw=(label,key)=>{const r=el('div','rowb','<span>'+label+'</span><button class="sw'+(set[key]?' on':'')+'"></button>');r.querySelector('button').onclick=e=>{set[key]=!set[key];e.currentTarget.classList.toggle('on',set[key]);saveCfg()};d.appendChild(r)};
- if(t==='pen')sw('Pressure changes thickness','pressure');
+ if(t==='pen'){sw('Pressure changes thickness','pressure');const w=el('div','','<label style="margin-top:10px">Smoothing (steadier handwriting) <b></b></label><input type="range" min="0" max="3" step="1">'),r=w.querySelector('input'),b=w.querySelector('b'),nm=['Off','Light','Medium','Strong'];r.value=set.smooth;b.textContent=nm[set.smooth];r.oninput=()=>{set.smooth=+r.value;b.textContent=nm[set.smooth];saveCfg()};d.appendChild(w)}
  if(t==='hl')sw('Auto-straighten lines','straight');
  if(t==='erase'){const s=el('div','seg','<button data-v="part">Precise</button><button data-v="stroke">Whole stroke</button>');
   s.querySelectorAll('button').forEach(b=>{b.classList.toggle('on',set.mode===b.dataset.v);b.onclick=()=>{set.mode=b.dataset.v;saveCfg();s.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b))}});d.appendChild(s);
@@ -746,8 +746,8 @@ function move(e,P){
  if(s.t==='hl'){evs.forEach(v=>{const q=pt(v,c),l=s.p[s.p.length-1];if(Math.hypot(q[0]-l[0],q[1]-l[1])>.5/zoom)s.p.push([q[0],q[1],.5])});reqPaint();return}
  if(!P.cv)return;
  const k=P.cv.k,ctx=P.cv.ink.getContext('2d'),press=c.pen&&S.pen.pressure;
- ctx.lineCap='round';ctx.lineJoin='round';ctx.strokeStyle=s.c;
- for(const v of evs){const raw=pt(v,c);c.sx+=(raw[0]-c.sx)*.72;c.sy+=(raw[1]-c.sy)*.72;
+ ctx.lineCap='round';ctx.lineJoin='round';ctx.strokeStyle=s.c;const SMF=[.92,.72,.5,.36][S.pen.smooth]||.72;
+ for(const v of evs){const raw=pt(v,c);c.sx+=(raw[0]-c.sx)*SMF;c.sy+=(raw[1]-c.sy)*SMF;
   const a=s.p[s.p.length-1];if(Math.hypot(c.sx-a[0],c.sy-a[1])<.3/zoom)continue;
   if(press)c.sp+=(clamp(v.pressure||.5,.05,1)-c.sp)*.45;
   const b=[r2(c.sx),r2(c.sy),r2(c.sp)];s.p.push(b);const nm=[(a[0]+b[0])/2,(a[1]+b[1])/2];
@@ -831,7 +831,8 @@ async function clearPage(){const P=E.pages[curPage()];if(!P)return;if(!P.strokes
  pushUndo({P,a:'set',before:P.strokes.slice(),after:[]});P.strokes=[];redraw(P);markDirty(P)}
 document.addEventListener('keydown',e=>{if(!E.doc||e.target.tagName==='INPUT')return;
  if(e.key==='Escape'){if(isPresent()&&!popEl){setPresent(false);return}closeGrid();closePop();return}
- if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='z'){e.preventDefault();e.shiftKey?redo():undo();return}
+ if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='z'){e.preventDefault();(e.shiftKey||e.altKey)?redo():undo();return}
+ if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='s'){e.preventDefault();S.tool=S.tool==='laser'?'pen':'laser';saveCfg();renderBar();return}
  if(e.metaKey||e.ctrlKey||e.altKey)return;
  const k=e.key.toLowerCase();
  if(k==='f'){setPresent(!isPresent());return}
@@ -840,7 +841,7 @@ document.addEventListener('keydown',e=>{if(!E.doc||e.target.tagName==='INPUT')re
   if(['pageup','arrowleft','arrowup'].includes(k)){e.preventDefault();goPage(-1);return}}
  else{if(k==='pagedown'){e.preventDefault();goPage(1);return}if(k==='pageup'){e.preventDefault();goPage(-1);return}}
  if(/^[1-9]$/.test(k)){const st=S[S.tool];if(st.cols&&st.cols[k-1]){st.c=st.cols[k-1];saveCfg();renderBar()}return}
- const m={p:'pen',h:'hl',l:'laser',e:'erase'}[k];if(m){S.tool=m;saveCfg();renderBar()}
+ const m={p:'pen',b:'pen',h:'hl',l:'laser',e:'erase'}[k];if(m){S.tool=m;saveCfg();renderBar()}
  if(e.key==='+'||e.key==='=')setZoom(zoom*1.2);if(e.key==='-')setZoom(zoom/1.2)});
 
 /* ----- कॉपी के पन्ने ----- */
