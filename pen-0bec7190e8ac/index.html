@@ -25,7 +25,7 @@
  --sh1:0 1px 2px rgba(40,30,10,.08),0 4px 14px rgba(40,30,10,.07);
  --sh2:0 2px 6px rgba(40,30,10,.1),0 18px 44px rgba(40,30,10,.2);
  --pb:#3b3b45;--pb2:#585863;--pw:#ecd3aa;--pm:#b8b8c4;
- --st:env(safe-area-inset-top,0px);--sb:env(safe-area-inset-bottom,0px);--tb:62px;--tabh:38px}
+ --st:env(safe-area-inset-top,0px);--sb:env(safe-area-inset-bottom,0px);--tb:62px;--tabh:38px;--pt:0px;--ps:0px}
 html[data-theme=dark]{
  --bg:#18181b;--desk:#0f0f11;--surf:#26262b;--surf2:#2f2f36;--glass:rgba(32,32,37,.86);
  --line:rgba(255,255,255,.1);--line2:rgba(255,255,255,.2);--txt:#f2f1ee;--mut:#9b99a3;
@@ -258,17 +258,27 @@ body.compact.barhide #mini{display:flex}
 .pop.pick button span{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .pop.pick button em{font-style:normal;font-size:12.5px;color:var(--acc)}
 /* ---------- कक्षा / रिकॉर्डिंग रूप: सिर्फ़ स्लाइड ---------- */
-body.present #tabs{top:0;height:48px;padding:6px 10px 0;z-index:30;transform:translateY(-102%);visibility:hidden;transition:transform .16s,visibility .16s}
-body.present.tabshow #tabs{transform:none;visibility:visible;box-shadow:var(--sh2)}
-body.present.peek #tabs{top:calc(var(--tb) + var(--st));transform:none;visibility:visible}
-body.present .tab{font-size:15.5px}
+/* ऊपर की पतली पट्टी: टैब और सूचना यहीं दिखते हैं, पन्ना इसके नीचे 16:9 में रहता है। OBS यही पट्टी काट देता है */
+body.present #tabs{top:0;height:var(--pt);padding:0 6px;gap:2px;z-index:30;background:#101014;border:none;opacity:0;visibility:hidden}
+body.present.tabshow #tabs{opacity:1;visibility:visible}
+body.present #tabl{gap:2px}
+body.present .tab{font-size:12.5px;border-radius:0;color:#a9a9b4;box-shadow:none;background:none}
+body.present .tab.on{background:#2c2c36;color:#fff}
 body.present .tab .tx2{display:none}
-body.present .tab .tn{padding-right:13px}
+body.present .tab .tn{padding:0 12px}
+body.present #tabadd{width:30px;height:100%;border-radius:0;color:#a9a9b4}
+body.present #tabadd svg{width:14px;height:14px}
+body.present.compact #tabs{height:44px;padding:4px 8px}
+body.present.compact .tab{font-size:15px}
+body.present.compact #tabadd{width:42px}
+body.present.peek #tabs{top:calc(var(--tb) + var(--st));height:34px;opacity:1;visibility:visible}
+body.present:not(.compact) #toast{top:0;bottom:auto;height:var(--pt);line-height:var(--pt);padding:0 14px;font-size:12.5px;border-radius:0;box-shadow:none;background:#101014;color:#d6d6de;white-space:nowrap}
 body.present #ed{background:#000}
 body.present #tb{display:none!important}
 body.present.peek #tb{display:grid!important}
 body.present #pill,body.present #zc,body.present #fs,body.present #fsb,body.present #mini,body.present #addpg{display:none!important}
-body.present #view,body.present #ov{top:0}
+body.present #view{top:var(--pt);left:var(--ps);right:var(--ps)}
+body.present #ov{top:var(--pt);left:var(--ps)}
 body.present #pages{padding:0;gap:0}
 body.present .pg{box-shadow:none;border-radius:0}
 @media(max-width:560px){
@@ -591,9 +601,13 @@ $('#miniTool').onclick=showBar;$('#miniShow').onclick=showBar;$('#miniUndo').onc
 let presFS=false,normZ=0;
 /* क्लास मोड: खड़ा पन्ना पूरी चौड़ाई में, आड़ी स्लाइड पूरी स्क्रीन में */
 const slotTop=P=>P.el.offsetTop-(parseFloat(P.el.style.marginTop)||0);
+/* रिकॉर्डिंग का चौखटा: ऊपर पतली पट्टी (कम से कम 20px), नीचे ठीक 16:9 जगह */
+let stripH=0;
+function setFrame(){const W=innerWidth,H=innerHeight,k=Math.floor((H-20)/9);stripH=isCompact()||k<20?0:H-9*k;
+ const ps=stripH?Math.max(0,Math.floor((W-16*k)/2)):0,r=document.documentElement.style;r.setProperty('--pt',stripH+'px');r.setProperty('--ps',ps+'px')}
 const anchor=()=>{const i=curPage(),P=E.pages[i];return[i,clamp((view.scrollTop-P.el.offsetTop)/(P.h*zoom),0,1)]};
 function presentFit(a){if(!E.doc)return;stopScroll();
- const [i,fr]=a||anchor(),P=E.pages[i],on=isPresent();
+ const [i,fr]=a||anchor(),P=E.pages[i],on=isPresent();if(on)setFrame();
  sizeOv();zoom=on?fitZoom():(normZ||fitZoom());E.pages.forEach(layout);
  const H=view.clientHeight,h=P.h*zoom,y=P.el.offsetTop+fr*h;
  view.scrollTop=on?(h<=H+2?slotTop(P):Math.min(y,P.el.offsetTop+h-H)):(fr>0?y:i?P.el.offsetTop-8:0);
@@ -737,7 +751,7 @@ function cycleTab(k){const n=TABS.length,i=TABS.findIndex(t=>t.d===E.doc);if(n>1
 function renderTabs(){
  const r=$('#tabl');r.innerHTML='';
  TABS.forEach(t=>{const b=el('div','tab'+(t.d===E.doc?' on':''),'<button class="tn">'+esc(t.d.name)+'</button><button class="tx2" aria-label="Close tab">'+IC.x+'</button>');b.title=t.d.name;
-  b.firstChild.onclick=()=>{if(isPresent()&&performance.now()-tabAt<250)return;hideTabs();openDoc(t.d)};b.lastChild.onclick=()=>closeTab(t);r.appendChild(b);
+  b.firstChild.onclick=()=>{if(isPresent()&&performance.now()-tabAt<(stripH?90:250))return;hideTabs();openDoc(t.d)};b.lastChild.onclick=()=>closeTab(t);r.appendChild(b);
   if(t.d===E.doc)setTimeout(()=>{if(b.isConnected)r.scrollLeft=Math.max(0,b.offsetLeft-r.offsetLeft-60)},0)})}
 /* लाइब्रेरी से दूसरी PDF चुनना */
 function openPicker(a){
@@ -754,8 +768,8 @@ let tabT=null,tabAt=-1e9;const tabsOn=()=>document.body.classList.contains('tabs
 function showTabs(){if(!isPresent()||tabsOn())return;tabAt=performance.now();document.body.classList.add('tabshow')}
 function hideTabs(){clearTimeout(tabT);tabT=null;document.body.classList.remove('tabshow')}
 document.addEventListener('pointermove',e=>{if(!isPresent()||e.pointerType==='touch')return;
- if(tabsOn()){if(e.clientY>96&&!popEl)hideTabs();return}
- if(e.clientY>8||e.buttons||cur||pan){clearTimeout(tabT);tabT=null}else if(!tabT)tabT=setTimeout(()=>{tabT=null;if(!cur&&!pan)showTabs()},160)},true);
+ if(tabsOn()){if(e.clientY>(stripH?stripH+10:96)&&!popEl)hideTabs();return}
+ if(e.clientY>=(stripH||8)||e.buttons||cur||pan){clearTimeout(tabT);tabT=null}else if(!tabT)tabT=setTimeout(()=>{tabT=null;if(!cur&&!pan)showTabs()},stripH?30:160)},true);
 document.addEventListener('pointerdown',e=>{if(!isPresent())return;clearTimeout(tabT);tabT=null;
  if(tabsOn()){if(!popEl&&!e.target.closest('#tabs'))hideTabs()}else if(e.pointerType==='touch'&&e.clientY<26){e.stopPropagation();showTabs()}},true);
 function pageEl(P){const e=el('div','pg');P.el=e;elP.set(e,P);layout(P);
